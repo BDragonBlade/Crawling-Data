@@ -1,0 +1,10 @@
+numpy
+pandas
+torch
+torch-directml
+matplotlib
+nltk
+beautifulsoup4
+cloudscraper
+spacy
+tqdm
