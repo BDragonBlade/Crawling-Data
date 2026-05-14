@@ -53,28 +53,62 @@ def generate_text(prompt, length=400, temperature=0.5):
         for _ in range(length):
             if current_char not in char_to_int:
                 current_char = ' '  # Fallback to space if character is unknown
-                
+
             x = torch.tensor([[char_to_int[current_char]]], dtype=torch.long).to(device)
             outputs, hidden = model(x, hidden)
-            
+
             # Apply temperature scaling to control creativity vs spelling accuracy
             output_dist = outputs[0, -1, :].div(temperature).exp()
             predicted_index = torch.multinomial(output_dist, 1).item()
-            
+
             next_char = int_to_char[predicted_index]
-            
+
             # Print characters live as the CPU calculates them
             sys.stdout.write(next_char)
             sys.stdout.flush()
-            
+
+            generated_text += next_char
+            current_char = next_char
+
+        # Continue generating until we hit a sentence-ending punctuation
+        while current_char not in '.!?\n' and len(generated_text) - len(prompt) < length * 2:
+            if current_char not in char_to_int:
+                current_char = ' '
+
+            x = torch.tensor([[char_to_int[current_char]]], dtype=torch.long).to(device)
+            outputs, hidden = model(x, hidden)
+
+            output_dist = outputs[0, -1, :].div(temperature).exp()
+            predicted_index = torch.multinomial(output_dist, 1).item()
+
+            next_char = int_to_char[predicted_index]
+
+            sys.stdout.write(next_char)
+            sys.stdout.flush()
+
             generated_text += next_char
             current_char = next_char
 
     print("\n" + "="*50 + "\n[Text Generation Complete]")
 
 if __name__ == "__main__":
-    # Define the starting phrase to insert your custom character into the scene
-    custom_prompt = "Harry looked over as Leo walked into the common room. Leo sat down and said, \""
-    
-    # Execute text generator using a safe, stable temperature setting
-    generate_text(prompt=custom_prompt, length=350, temperature=0.5)
+    print("Welcome to the Story Generator!")
+    print("Type 'quit' to exit.\n")
+
+    while True:
+        try:
+            prompt = input("Enter your prompt: ").strip()
+
+            if prompt.lower() == 'quit':
+                print("Exiting story generator. Goodbye!")
+                break
+
+            if not prompt:
+                print("Please enter a non-empty prompt.\n")
+                continue
+
+            generate_text(prompt=prompt, length=350, temperature=0.5)
+            print()
+        except KeyboardInterrupt:
+            print("\n\nExiting story generator. Goodbye!")
+            break
